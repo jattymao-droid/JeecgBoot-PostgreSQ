@@ -39,7 +39,7 @@
 
     <!--通过用户id获取租户列表-->
     <select id="getTenantListByUserId" resultType="org.jeecg.modules.system.vo.SysUserTenantVo">
-        SELECT st.id as tenantUserId,st.name,st.trade,st.house_number,st.create_by,sut.status as userTenantStatus,sut.user_id as id
+        SELECT st.id as tenantUserId,st.tenant_name as name,st.trade,st.house_number,st.create_by,sut.status as userTenantStatus,sut.user_id as id
         FROM sys_user_tenant sut
         LEFT JOIN sys_tenant st ON sut.tenant_id = st.id
         WHERE st.status = 1
@@ -118,7 +118,7 @@
     
     <!--查询未被注销的租户-->
     <select id="getTenantNoCancel" resultType="org.jeecg.modules.system.entity.SysTenant">
-        SELECT st.id,st.name FROM sys_user_tenant sut
+        SELECT st.id,st.tenant_name as name FROM sys_user_tenant sut
         JOIN sys_tenant st ON sut.tenant_id = st.id AND st.del_flag = 0 AND st.status = 1
         WHERE
         user_id = #{userId}
@@ -138,12 +138,12 @@
 
     <!--根据用户id获取我的租户-->
     <select id="getTenantPageListByUserId" resultType="org.jeecg.modules.system.entity.SysTenant">
-        SELECT st.id,st.name,st.status,st.trade,st.company_size,st.company_address,st.company_logo,st.house_number,st.work_place,st.position,st.department,st.create_by FROM sys_user_tenant sut
+        SELECT st.id,st.tenant_name as name,st.status,st.trade,st.company_size,st.company_address,st.company_logo,st.house_number,st.work_place,st.position,st.department,st.create_by FROM sys_user_tenant sut
         JOIN sys_tenant st ON sut.tenant_id = st.id AND st.del_flag = 0 AND st.status = 1
         WHERE sut.user_id = #{userId}
         <if test="sysUserTenantVo.name != null and sysUserTenantVo.name != ''">
             <bind name="bindName" value="'%'+sysUserTenantVo.name+'%'"/>
-            AND st.name like #{bindName}
+            AND st.tenant_name like #{bindName}
         </if>
         <if test="sysUserTenantVo.status != null and sysUserTenantVo.status!= ''">
             AND st.status = #{sysUserTenantVo.status}

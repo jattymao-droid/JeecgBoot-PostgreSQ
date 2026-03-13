@@ -250,7 +250,12 @@ export const useUserStore = defineStore({
       if (!this.getToken) {
         return null;
       }
-      const { userInfo, sysAllDictItems } = await getUserInfo();
+      const res = await getUserInfo().catch(() => null);
+      if (!res) {
+        this.setUserInfo(null);
+        return null;
+      }
+      const { userInfo, sysAllDictItems } = res;
       if (userInfo) {
         const { roles = [] } = userInfo;
         if (isArray(roles)) {

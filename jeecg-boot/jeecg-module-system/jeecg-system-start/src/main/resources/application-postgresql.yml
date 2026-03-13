@@ -25,6 +25,7 @@ spring:
     enabled: true
     # 是否关闭要清除已有库下的表功能,生产环境必须为true,否则会删库，非常重要！！！
     clean-disabled: true
+    locations: classpath:flyway/sql/postgresql
   servlet:
     multipart:
       max-file-size: 10MB
@@ -48,7 +49,7 @@ spring:
     jdbc:
       initialize-schema: embedded
     #定时任务启动开关，true-开  false-关
-    auto-startup: true
+    auto-startup: false
     #延迟1秒启动定时任务
     startup-delay: 1s
     #启动时更新己存在的Job
@@ -61,7 +62,8 @@ spring:
             instanceId: AUTO
           jobStore:
             class: org.springframework.scheduling.quartz.LocalDataSourceJobStore
-            driverDelegateClass: org.quartz.impl.jdbcjobstore.StdJDBCDelegate
+            # PostgreSQL JDBC 驱动委托类
+            driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
             tablePrefix: QRTZ_
             isClustered: true
             misfireThreshold: 12000
@@ -76,11 +78,16 @@ spring:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: GMT+8
   jpa:
+    # PostgreSQL Hibernate 方言配置
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     properties:
       hibernate:
         temp:
           use_jdbc_metadata_defaults: false
+        # PostgreSQL 特定配置
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        use_sql_comments: true
     open-in-view: false
   aop:
     proxy-target-class: true
@@ -133,6 +140,7 @@ spring:
         timeBetweenEvictionRunsMillis: 60000
         # 配置一个连接在池中最小生存的时间，单位是毫秒
         minEvictableIdleTimeMillis: 300000
+        # PostgreSQL 验证查询语句
         validationQuery: SELECT 1
         testWhileIdle: true
         testOnBorrow: false
@@ -151,16 +159,22 @@ spring:
           slow-sql-millis: 5000
       datasource:
         master:
-          url: jdbc:postgresql://127.0.0.1:5432/postgres?stringtype=unspecified
-          username: admin
-          password: ????
+          # PostgreSQL 数据库连接配置
+          # 主机: 127.0.0.1
+          # 端口: 5432
+          # 数据库: jeecgboot
+          # 用户: postgres
+          # 密码: mm5621528
+          url: jdbc:postgresql://127.0.0.1:5432/jeecgboot?stringtype=unspecified&useSSL=false&serverTimezone=Asia/Shanghai
+          username: postgres
+          password: mm5621528
           driver-class-name: org.postgresql.Driver
-          # 多数据源配置
+          # 多数据源配置示例（如需使用，请取消注释）
           #multi-datasource1:
-          #url: jdbc:mysql://localhost:3306/jeecg-boot2?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&transformedBitIsBoolean=true&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-          #username: root
-          #password: root
-          #driver-class-name: com.mysql.cj.jdbc.Driver
+          #  url: jdbc:postgresql://localhost:5432/jeecg-boot2?stringtype=unspecified
+          #  username: postgres
+          #  password: password
+          #  driver-class-name: org.postgresql.Driver
   #redis 配置
   data:
     redis:
@@ -168,6 +182,7 @@ spring:
       host: 127.0.0.1
       port: 6379
       password:
+      timeout: 10000ms
 #mybatis plus 设置
 mybatis-plus:
   mapper-locations: classpath*:org/jeecg/**/xml/*Mapper.xml
@@ -187,6 +202,15 @@ mybatis-plus:
 #jeecg专用配置
 minidao:
   base-package: org.jeecg.modules.jmreport.*,org.jeecg.modules.drag.*
+liteflow:
+  # 启用 LiteFlow 流程引擎
+  enable: true
+  # 使用本地配置而不是数据库配置
+  rule-source: classpath:liteflow/flow.xml
+  # 禁用SQL解析
+  sql:
+    enable: false
+
 jeecg:
   # AI集成
   ai-chat:
@@ -195,8 +219,9 @@ jeecg:
     apiKey: ??
     apiHost: https://api.deepseek.com/v1
     timeout: 60
-  # AIRag向量库
+  # AIRag向量库 - 禁用（可选功能）
   ai-rag:
+    enabled: false
     embed-store:
       host: 127.0.0.1
       port: 5432
@@ -210,6 +235,8 @@ jeecg:
     dataSourceSafe: false
     # 低代码模式（dev:开发模式，prod:发布模式——关闭所有在线开发配置能力）
     lowCodeMode: dev
+    # 登录验证码开关 (true:启用, false:禁用) - 开发环境禁用以便测试
+    enableLoginCaptcha: false
   # 签名密钥串(前后端要一致，正式发布请自行修改)
   signatureSecret: dd05f1c54d63749eda95f9fa6d49v442a
   #签名拦截接口
@@ -299,7 +326,10 @@ logging:
   level:
     org.springframework.context.support.PostProcessorRegistrationDelegate: error
     org.flywaydb: debug
-    org.jeecg.modules.system.mapper: info
+    org.jeecg.modules.system.mapper: debug
+    org.jeecg.modules.system.controller.LoginController: debug
+    org.jeecg.modules.system.service.impl.SysUserServiceImpl: debug
+    org.jeecg.common.util.PasswordUtil: debug
 #swagger
 knife4j:
   #开启增强配置

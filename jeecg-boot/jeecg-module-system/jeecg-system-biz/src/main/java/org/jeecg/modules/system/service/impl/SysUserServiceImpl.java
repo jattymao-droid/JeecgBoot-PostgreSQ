@@ -712,6 +712,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 			result.error500("该用户已冻结");
 			return result;
 		}
+		// 所有检查都通过，设置成功状态
+		result.success("用户有效");
 		return result;
 	}
 

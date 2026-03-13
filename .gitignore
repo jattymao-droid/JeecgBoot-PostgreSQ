@@ -9,6 +9,7 @@ rebel.xml
 
 ## front
 **/*.lock
+**/node_modules
 os_del.cmd
 os_del_doc.cmd
 .svn
@@ -16,3 +17,19 @@ derby.log
 .cursor
 .history
 .claude
+
+## database
+dump.rdb
+*.db
+
+## python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+ENV/
+
+## config (keep templates, ignore actual configs with passwords)
+**/config/application-local.yml

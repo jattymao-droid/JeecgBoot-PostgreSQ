@@ -80,6 +80,7 @@ public class LoginController {
 	
 
 	@Operation(summary="登录接口")
+	@IgnoreAuth
 	@RequestMapping(value = "/login", method = RequestMethod.POST)
 	public Result<JSONObject> login(@RequestBody SysLoginModel sysLoginModel, HttpServletRequest request){
 		Result<JSONObject> result = new Result<>();
@@ -103,16 +104,26 @@ public class LoginController {
 		LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<>();
 		queryWrapper.eq(SysUser::getUsername,username);
 		SysUser sysUser = sysUserService.getOne(queryWrapper);
+		log.debug("【DEBUG】User found: {}, sysUser: {}", username, sysUser != null ? sysUser.getUsername() : "null");
+		if (sysUser != null) {
+			log.debug("【DEBUG】User details - status: {}, del_flag: {}, password: {}, salt: {}", 
+				sysUser.getStatus(), sysUser.getDelFlag(), sysUser.getPassword(), sysUser.getSalt());
+		}
 		result = sysUserService.checkUserIsEffective(sysUser);
+		log.debug("【DEBUG】checkUserIsEffective result - success: {}, message: {}", result.isSuccess(), result.getMessage());
 		if(!result.isSuccess()) {
+			log.warn("【DEBUG】User check failed: {}", result.getMessage());
 			return result;
 		}
 
 		// step.4 校验用户名或密码是否正确
 		String userpassword = PasswordUtil.encrypt(username, password, sysUser.getSalt());
 		String syspassword = sysUser.getPassword();
+		log.info("【DEBUG】Password verification - username: {}, decrypted_password: {}, salt: '{}', computed_hash: {}, stored_hash: {}", 
+			username, password, sysUser.getSalt(), userpassword, syspassword);
 		if (!syspassword.equals(userpassword)) {
 			addLoginFailOvertimes(username);
+			log.warn("【DEBUG】Password mismatch - computed: {}, stored: {}", userpassword, syspassword);
 			result.error500("用户名或密码错误");
 			return result;
 		}
@@ -412,6 +423,7 @@ public class LoginController {
 	 * @param jsonObject
 	 * @return
 	 */
+	@IgnoreAuth
 	@Operation(summary="手机号登录接口")
 	@PostMapping("/phoneLogin")
 	public Result<JSONObject> phoneLogin(@RequestBody JSONObject jsonObject, HttpServletRequest request) {
@@ -638,6 +650,7 @@ public class LoginController {
 	 * @return
 	 * @throws Exception
 	 */
+	@IgnoreAuth
 	@RequestMapping(value = "/mLogin", method = RequestMethod.POST)
 	public Result<JSONObject> mLogin(@RequestBody SysLoginModel sysLoginModel, HttpServletRequest request) throws Exception {
 		Result<JSONObject> result = new Result<JSONObject>();

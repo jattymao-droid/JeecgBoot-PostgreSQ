@@ -94,6 +94,7 @@ export function getUserInfo() {
         }
       });
     }
+    return Promise.reject(e);
   });
 }
 

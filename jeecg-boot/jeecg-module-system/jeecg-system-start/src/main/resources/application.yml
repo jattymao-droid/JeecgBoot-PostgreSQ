@@ -4,4 +4,7 @@ spring:
   config:
     import: optional:classpath:config/application-liteflow.yml
   profiles:
-    active: '@profile.name@'
+    # PostgreSQL 适配配置 - 已适配 PostgreSQL 数据库
+    # 可选值: postgresql (PostgreSQL), mysql (MySQL)
+    # 默认使用 PostgreSQL，如需切换到 MySQL，改为: mysql
+    active: postgresql

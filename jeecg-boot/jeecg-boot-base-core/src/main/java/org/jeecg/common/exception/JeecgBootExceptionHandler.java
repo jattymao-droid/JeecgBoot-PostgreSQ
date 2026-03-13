@@ -35,7 +35,10 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
+import java.sql.SQLException;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -191,8 +194,9 @@ public class JeecgBootExceptionHandler {
     public Result<?> handleDataIntegrityViolationException(DataIntegrityViolationException e) {
     	log.error(e.getMessage(), e);
 		addSysLog(e);
-    	//【issues/3624】数据库执行异常handleDataIntegrityViolationException提示有误 #3624
-        return Result.error("执行数据库异常,违反了完整性例如：违反惟一约束、违反非空限制、字段内容超出长度等");
+        Throwable root = ExceptionUtils.getRootCause(e);
+        String msg = buildDataIntegrityViolationMessage(root);
+        return Result.error(msg);
     }
 
     @ExceptionHandler(PoolException.class)
@@ -221,6 +225,70 @@ public class JeecgBootExceptionHandler {
 		}
 		addSysLog(exception);
 		return Result.error("校验失败，存在SQL注入风险！" + msg);
+	}
+
+	private static String buildDataIntegrityViolationMessage(Throwable root) {
+		if (root instanceof SQLException sqlEx) {
+			String sqlState = sqlEx.getSQLState();
+			String raw = oConvertUtils.getString(sqlEx.getMessage());
+			String postgresMsg = tryParsePostgresIntegrityMessage(sqlState, raw);
+			if (oConvertUtils.isNotEmpty(postgresMsg)) {
+				return postgresMsg;
+			}
+		}
+		return "执行数据库异常：数据违反完整性约束（如唯一约束、非空限制、字段超长、外键约束等）";
+	}
+
+	private static String tryParsePostgresIntegrityMessage(String sqlState, String raw) {
+		if (oConvertUtils.isEmpty(sqlState) || oConvertUtils.isEmpty(raw)) {
+			return null;
+		}
+
+		if ("23505".equals(sqlState)) {
+			String constraint = matchFirst(raw, "violates unique constraint \"([^\"]+)\"");
+			if (oConvertUtils.isNotEmpty(constraint)) {
+				return "数据重复，违反唯一约束：" + constraint;
+			}
+			return "数据重复，违反唯一约束";
+		}
+
+		if ("23502".equals(sqlState)) {
+			String column = matchFirst(raw, "null value in column \"([^\"]+)\" violates not-null constraint");
+			if (oConvertUtils.isNotEmpty(column)) {
+				return "字段不能为空：" + column;
+			}
+			return "字段不能为空（违反非空限制）";
+		}
+
+		if ("22001".equals(sqlState)) {
+			return "字段内容超出长度限制";
+		}
+
+		if ("23503".equals(sqlState)) {
+			String constraint = matchFirst(raw, "violates foreign key constraint \"([^\"]+)\"");
+			if (oConvertUtils.isNotEmpty(constraint)) {
+				return "违反外键约束：" + constraint + "（请检查关联数据是否存在）";
+			}
+			return "违反外键约束（请检查关联数据是否存在）";
+		}
+
+		if ("23514".equals(sqlState)) {
+			String constraint = matchFirst(raw, "violates check constraint \"([^\"]+)\"");
+			if (oConvertUtils.isNotEmpty(constraint)) {
+				return "违反检查约束：" + constraint;
+			}
+			return "违反检查约束";
+		}
+
+		return null;
+	}
+
+	private static String matchFirst(String input, String regex) {
+		Matcher matcher = Pattern.compile(regex).matcher(input);
+		if (!matcher.find()) {
+			return null;
+		}
+		return matcher.group(1);
 	}
 
 	/**

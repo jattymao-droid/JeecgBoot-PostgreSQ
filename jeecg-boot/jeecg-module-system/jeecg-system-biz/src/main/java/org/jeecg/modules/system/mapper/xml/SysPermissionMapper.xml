@@ -24,7 +24,7 @@
 		   SELECT   
                    id
                    ,parent_id
-                   ,name
+                   ,permission_name as name
                    ,icon
                    ,is_leaf
 		   FROM   sys_permission
@@ -45,7 +45,7 @@
 		   SELECT * FROM (
 				SELECT  p.id,
 						p.parent_id,
-						p.name,
+						p.permission_name as name,
 						p.url,
 						p.component,
 						p.is_route,
@@ -80,7 +80,7 @@
 			   UNION
 			   SELECT   p.id,
 						p.parent_id,
-						p.name,
+						p.permission_name as name,
 						p.url,
 						p.component,
 						p.is_route,
@@ -113,7 +113,7 @@
 			UNION
 			SELECT  p.id,
 					p.parent_id,
-					p.name,
+					p.permission_name as name,
 					p.url,
 					p.component,
 					p.is_route,
@@ -185,7 +185,7 @@
 		SELECT
 			id,
 			parent_id,
-			name,
+			permission_name as name,
 			url,
 			component,
 			is_route,
